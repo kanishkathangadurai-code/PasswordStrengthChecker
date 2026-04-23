@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Password Strength Checker</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{
+      --bg:#080c14;--surface:#0e1420;--card:#121929;
+      --border:#1e2d45;--border-glow:#2a4a7a;
+      --text:#e2eaf6;--muted:#5a6e8a;
+      --accent:#6366f1;
+      --green:#10b981;--yellow:#f59e0b;--red:#ef4444;--teal:#14b8a6;
+      --font:'Syne',sans-serif;--mono:'DM Mono',monospace;
+    }
+    body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:1.5rem}
+    body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(99,102,241,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(99,102,241,0.04) 1px,transparent 1px);background-size:48px 48px;z-index:0}
+
+    .wrap{position:relative;z-index:1;width:100%;max-width:440px;animation:up .5s ease both}
+    @keyframes up{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+
+    .brand{text-align:center;margin-bottom:1.75rem}
+    .brand-icon{width:52px;height:52px;background:rgba(99,102,241,0.12);border:1px solid rgba(99,102,241,0.3);border-radius:14px;display:inline-flex;align-items:center;justify-content:center;font-size:22px;margin-bottom:10px}
+    .brand h1{font-size:22px;font-weight:800;letter-spacing:-0.5px}
+    .brand p{font-size:13px;color:var(--muted);margin-top:3px}
+
+    .card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:1.75rem;position:relative;overflow:hidden}
+    .card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--border-glow),transparent)}
+
+    .pw-wrap{position:relative;margin-bottom:1rem}
+    .pw-wrap input{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 14px;padding-right:60px;font-size:15px;font-family:var(--mono);color:var(--text);outline:none;transition:border-color .2s,box-shadow .2s;letter-spacing:2px}
+    .pw-wrap input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(99,102,241,0.1)}
+    .pw-wrap input::placeholder{letter-spacing:0;color:var(--muted)}
+    .eye-btn{position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--muted);cursor:pointer;font-size:12px;font-family:var(--font);padding:4px 6px;transition:color .2s;border-radius:6px}
+    .eye-btn:hover{color:var(--text)}
+
+    .bar-track{height:6px;background:var(--border);border-radius:99px;overflow:hidden;margin-bottom:10px}
+    .bar-fill{height:100%;border-radius:99px;width:0%;transition:width .4s ease,background .4s ease}
+
+    .verdict-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem}
+    #verdict{font-size:14px;font-weight:600}
+    #score-lbl{font-size:12px;font-family:var(--mono);color:var(--muted)}
+
+    .checks{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:1.25rem}
+    .chk{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 12px;display:flex;align-items:center;gap:8px;transition:border-color .25s}
+    .chk-dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex-shrink:0;transition:background .25s}
+    .chk span{font-size:12px;color:var(--muted);transition:color .25s;font-family:var(--mono)}
+    .chk.pass{border-color:rgba(16,185,129,0.4)}
+    .chk.pass .chk-dot{background:var(--green)}
+    .chk.pass span{color:var(--green)}
+
+    .tips-box{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:1rem;display:none}
+    .tips-title{font-size:10px;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;margin-bottom:8px}
+    .tip-item{font-size:12px;color:var(--muted);display:flex;align-items:flex-start;gap:6px;margin-bottom:5px;line-height:1.4}
+    .tip-item:last-child{margin-bottom:0}
+    .tip-arr{color:var(--yellow);flex-shrink:0}
+    .tip-ok .tip-arr{color:var(--green)}
+
+    .examples{display:flex;flex-wrap:wrap;gap:6px;margin-top:1.25rem;justify-content:center}
+    .ex{font-size:11px;padding:4px 10px;border-radius:6px;border:1px solid var(--border);background:none;color:var(--muted);cursor:pointer;font-family:var(--mono);transition:border-color .2s,color .2s}
+    .ex:hover{border-color:var(--accent);color:var(--text)}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">
+    <div class="brand-icon">🔐</div>
+    <h1>Password Checker</h1>
+    <p>Analyze your password strength instantly</p>
+  </div>
+
+  <div class="card">
+    <div class="pw-wrap">
+      <input type="password" id="pwIn" placeholder="Type your password here…" oninput="analyze(this.value)" />
+      <button class="eye-btn" onclick="toggle()" id="eyeBtn">show</button>
+    </div>
+
+    <div class="bar-track"><div class="bar-fill" id="bar"></div></div>
+
+    <div class="verdict-row">
+      <span id="verdict" style="color:var(--muted)">Waiting for input…</span>
+      <span id="score-lbl"></span>
+    </div>
+
+    <div class="checks">
+      <div class="chk" id="c-len"><div class="chk-dot"></div><span>Length ≥ 8</span></div>
+      <div class="chk" id="c-up"><div class="chk-dot"></div><span>Uppercase</span></div>
+      <div class="chk" id="c-low"><div class="chk-dot"></div><span>Lowercase</span></div>
+      <div class="chk" id="c-num"><div class="chk-dot"></div><span>Number</span></div>
+      <div class="chk" id="c-sym" style="grid-column:1/-1"><div class="chk-dot"></div><span>Special character</span></div>
+    </div>
+
+    <div class="tips-box" id="tips">
+      <div class="tips-title">Suggestions</div>
+      <div id="tip-list"></div>
+    </div>
+  </div>
+
+  <div class="examples">
+    <button class="ex" onclick="set('hello')">hello</button>
+    <button class="ex" onclick="set('Hello123')">Hello123</button>
+    <button class="ex" onclick="set('Hello@123!')">Hello@123!</button>
+    <button class="ex" onclick="set('Tr0ub4dor&3')">Tr0ub4dor&3</button>
+  </div>
+</div>
+
+<script>
+const colors = ['','#ef4444','#ef4444','#f59e0b','#10b981','#14b8a6'];
+const labels = ['','Very weak','Weak','Medium','Strong','Very strong'];
+let showing = false;
+
+function toggle(){
+  const inp = document.getElementById('pwIn');
+  showing = !showing;
+  inp.type = showing?'text':'password';
+  document.getElementById('eyeBtn').textContent = showing?'hide':'show';
+}
+function set(v){
+  const inp = document.getElementById('pwIn');
+  inp.value = v;
+  analyze(v);
+}
+function setChk(id, pass){
+  document.getElementById(id).classList.toggle('pass', pass);
+}
+function analyze(pw){
+  const len = pw.length >= 8;
+  const up  = /[A-Z]/.test(pw);
+  const low = /[a-z]/.test(pw);
+  const num = /[0-9]/.test(pw);
+  const sym = /[@#$%^&*!_\-+=<>?]/.test(pw);
+  setChk('c-len',len); setChk('c-up',up); setChk('c-low',low);
+  setChk('c-num',num); setChk('c-sym',sym);
+
+  const score = [len,up,low,num,sym].filter(Boolean).length;
+  const bar   = document.getElementById('bar');
+  const verd  = document.getElementById('verdict');
+
+  if(!pw){
+    bar.style.width='0%'; verd.textContent='Waiting for input…';
+    verd.style.color='var(--muted)'; document.getElementById('score-lbl').textContent='';
+    document.getElementById('tips').style.display='none'; return;
+  }
+
+  bar.style.width=(score/5*100)+'%';
+  bar.style.background=colors[score];
+  let label = labels[score];
+  if(pw.length>=12 && score===5) label='Very strong ✓';
+  verd.textContent=label; verd.style.color=colors[score];
+  document.getElementById('score-lbl').textContent=score+'/5';
+
+  const tips=[];
+  if(!len) tips.push({t:'Use at least 8 characters',ok:false});
+  if(!up)  tips.push({t:'Add uppercase letters (A–Z)',ok:false});
+  if(!low) tips.push({t:'Add lowercase letters (a–z)',ok:false});
+  if(!num) tips.push({t:'Add at least one number (0–9)',ok:false});
+  if(!sym) tips.push({t:'Add a special character (@, #, $, %...)',ok:false});
+  if(pw.length<12 && score>=4) tips.push({t:'Try 12+ characters for max security',ok:false});
+
+  const box = document.getElementById('tips');
+  const tl  = document.getElementById('tip-list');
+  if(tips.length){
+    tl.innerHTML=tips.map(t=>`<div class="tip-item${t.ok?' tip-ok':''}"><span class="tip-arr">${t.ok?'✓':'→'}</span>${t.t}</div>`).join('');
+  } else {
+    tl.innerHTML=`<div class="tip-item tip-ok"><span class="tip-arr">✓</span>All security requirements met!</div>`;
+  }
+  box.style.display='block';
+}
+</script>
+</body>
+</html>
